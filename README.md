@@ -226,3 +226,66 @@ If you want next:
 
 Tell me 👍
 ```
+
+
+---
+
+## Beginner Notes (Quick Explanation)
+
+This section explains the main terms used in this lab. You do not need to know them before starting.
+
+- **DNS (Domain Name System):** The service that helps a device find the IP address for a domain name, such as `example.com`.
+- **DNS query:** A question sent by a device asking for information about a domain.
+- **DNS response:** The answer returned by the DNS server. It may contain an IP address or an error.
+- **Zeek:** A network security monitoring tool that records network activity in structured logs. This lab uses Zeek-style DNS records.
+- **JSON:** A text format that stores data as key-value pairs. Splunk can read JSON fields when the data is ingested correctly.
+- **SIEM:** Security Information and Event Management. A platform that collects and searches security logs to help analysts identify suspicious activity.
+- **Splunk:** The SIEM platform used in this lab to search and analyze the DNS events.
+- **SPL:** Search Processing Language. It is the query language used in Splunk.
+- **Index:** A place in Splunk where events are stored. Here, `dns_lab` is the example index name.
+- **Source IP (`id.orig_h`):** The IP address of the device that started the DNS request.
+- **DNS server IP (`id.resp_h`):** The IP address of the DNS server that received the request.
+- **Query type (`qtype`):** The kind of DNS record requested. `A` usually requests an IPv4 address, `AAAA` an IPv6 address, `CNAME` an alias, and `PTR` a reverse lookup.
+- **NXDOMAIN:** A DNS response meaning that the requested domain name does not exist.
+- **RTT (Round-Trip Time):** The time taken for a request and response to travel between the client and server.
+- **IOC (Indicator of Compromise):** An observable clue, such as a suspicious domain or IP address, that may be connected to malicious activity.
+- **C2 (Command and Control):** Communication used by an attacker to send instructions to compromised systems or receive information from them.
+- **DNS tunneling:** A technique that hides other data inside DNS queries or responses. Repeated or unusually large DNS requests can be a clue, but need investigation.
+- **Beaconing:** Repeated communication at regular or similar time intervals. It can be a sign of malware checking in with a C2 server, but normal software can also create periodic traffic.
+- **Baseline:** A picture of what normal activity looks like in an environment. Analysts compare current activity with this baseline to spot unusual changes.
+- **False positive:** An alert that looks suspicious but is later found to be legitimate.
+- **Threat hunting:** A proactive search through logs and telemetry for signs of suspicious activity that may not have triggered an alert.
+
+### How to read a Splunk query
+
+Example:
+
+```spl
+index=dns_lab
+| stats count by query
+| sort -count
+```
+
+- `index=dns_lab` searches events stored in the `dns_lab` index.
+- `|` passes the search results to the next command. This is called a **pipe**.
+- `stats count by query` counts how many events exist for each queried domain.
+- `sort -count` sorts the result from the highest count to the lowest count.
+
+### Beginner investigation approach
+
+1. Confirm that events are arriving in Splunk and that the time range is correct.
+2. Check which clients generate the most DNS requests.
+3. Review the most frequently requested domains and look for unusual names or patterns.
+4. Check response codes, query types, and timing for additional context.
+5. Correlate suspicious DNS activity with endpoint, proxy, firewall, or authentication logs before deciding that a host is compromised.
+6. Record the evidence, your reasoning, and what you would check next.
+
+**Important:** A high query count, a rare domain, or an NXDOMAIN response is not proof of compromise on its own. Validate the activity against the environment and other evidence before escalating.
+
+---
+
+## Credits & Learning References
+
+This repository is maintained as a personal learning lab by **Praharsh Kumar**. The explanations and beginner notes in this README are written to make the workflow easier to follow. Where external datasets, tools, or ideas are used, their original owners and licenses should be credited in the relevant files. Tool documentation: [Splunk](https://docs.splunk.com/) · [Zeek](https://docs.zeek.org/) · [MITRE ATT&CK](https://attack.mitre.org/).
+
+[GitHub](https://github.com/praharshkumar23) · [LinkedIn](https://www.linkedin.com/in/praharshkumar23)
