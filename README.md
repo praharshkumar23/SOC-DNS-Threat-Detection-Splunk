@@ -1,291 +1,127 @@
-
-<h1 align="center">📊 DNS Log Analysis Using Splunk (Zeek Logs)</h1>
+# DNS Threat Detection and Analysis with Splunk
 
 <p align="center">
-  Hands-on SOC lab for ingesting, analyzing, and detecting DNS-based threats using Splunk Enterprise
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=2563EB&center=true&vCenter=true&width=760&lines=DNS+Telemetry+Analysis;SPL+Investigation+Queries;SOC+Detection+Practice" alt="Animated project tagline" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/SIEM-Splunk-success" />
-  <img src="https://img.shields.io/badge/Logs-Zeek-blue" />
-  <img src="https://img.shields.io/badge/Language-SPL-orange" />
+  <img alt="Splunk" src="https://img.shields.io/badge/SIEM-Splunk-000000?logo=splunk" />
+  <img alt="Data" src="https://img.shields.io/badge/Data-Zeek--style%20DNS-blue" />
+  <img alt="Records" src="https://img.shields.io/badge/Sample-1%2C200%20events-2F855A" />
 </p>
 
----
+A focused SOC lab for ingesting Zeek-style DNS telemetry, exploring client and domain activity, and writing Splunk Search Processing Language (SPL) queries.
 
-## 📌 Project Overview
+This repository contains a newline-delimited JSON sample dataset and an extended walkthrough with ingestion screenshots and investigation examples.
 
-This project demonstrates how to **ingest, parse, and analyze DNS logs** using **Splunk Enterprise** in a SOC-style lab environment.  
-Using **Zeek-style JSON DNS logs**, the project focuses on **DNS traffic visibility, behavioral analysis, and threat detection** using **Splunk Search Processing Language (SPL)**.
+## Project contents
 
-The lab helps simulate how SOC analysts investigate DNS telemetry to identify:
+| File | Purpose |
+|---|---|
+| [dns_logs.json](dns_logs.json) | DNS sample data (NDJSON: one JSON object per line) |
+| [guide.md](guide.md) | Expanded walkthrough with setup and Splunk screenshots |
+| [README.md](README.md) | Project overview, dataset profile and starter searches |
 
-- Frequently queried domains
-- High-volume DNS-generating hosts
-- DNS query type distribution
-- Abnormal or suspicious DNS behavior
+## Dataset profile
 
----
+The committed dataset was inspected directly.
 
-## 🎯 Learning Objectives
+| Measure | Observed value |
+|---|---:|
+| Records | 1,200 |
+| Unique client IPs | 12 |
+| Unique queried domains | 10 |
+| DNS response codes | 1 — `NOERROR` |
+| A queries | 313 |
+| AAAA queries | 321 |
+| PTR queries | 309 |
+| CNAME queries | 257 |
 
-By completing this project, you will gain hands-on experience with:
+**Important limitation:** every record in the included sample has `rcode=NOERROR`. The current dataset therefore does not demonstrate NXDOMAIN spikes or failed DNS lookups. It is useful for query-volume analysis, client/domain baselining and record-type exploration; add a separate, clearly labelled dataset before claiming NXDOMAIN or DNS-tunnelling detection.
 
-- Ingesting JSON-based DNS logs into Splunk
-- Extracting and analyzing DNS metadata (domains, IPs, record types)
-- Writing SPL queries for DNS traffic investigation
-- Identifying suspicious DNS patterns and anomalies
-- Building a strong foundation for DNS-based threat detection in SOC environments
+## Lab setup
 
----
+1. Open Splunk Web and select **Settings → Add Data → Upload**.
+2. Upload `dns_logs.json`.
+3. Set the source type to JSON (or a custom Zeek DNS sourcetype if you have configured one).
+4. Select or create the index `dns_lab`.
+5. Search the index and verify that the expected fields are extracted.
 
-## 🛠️ Tools & Technologies
-
-- **Splunk Enterprise**
-- **Zeek DNS Logs (JSON format)**
-- **Splunk Search Processing Language (SPL)**
-
----
-
-## 📂 Dataset Details
-
-The dataset consists of **Zeek-style DNS logs** in JSON format with the following fields:
-
-```
-
-ts          → Event timestamp
-id.orig_h  → Source (client) IP address
-id.resp_h  → DNS server IP address
-qtype      → DNS query type (A, AAAA, PTR, CNAME)
-query      → Queried domain name
-answers    → DNS response values
-rcode      → DNS response code
-rtt        → Round Trip Time
-
-```
-
----
-
-## ⚙️ Lab Setup & Data Ingestion
-
-### Step 1: Upload DNS Logs
-
-1. Open **Splunk Web**
-2. Navigate to:
-```
-
-Settings → Add Data → Upload
-
-```
-3. Select the file:
-```
-
-dns_logs.json
-
-````
-4. Configure ingestion:
-- **Source Type:** `json` (or custom `zeek:dns`)
-- **Index:** Create a new index such as `dns_lab` (recommended)
-
----
-
-### Step 2: Verify Data Ingestion
-
-Confirm that logs are indexed successfully:
+Verification search:
 
 ```spl
-index=dns_lab | head 5
-````
+index=dns_lab sourcetype=_json
+| head 10
+```
 
----
+The exact sourcetype depends on your ingestion configuration. Adjust it if you use a custom sourcetype.
 
-## 🔍 Analysis Tasks & SPL Queries
+## Investigation queries
 
-### 🔹 Task 1: Most Frequently Queried Domain Names
-
-Identify domains queried most often in the environment.
+### 1. Most frequently queried domains
 
 ```spl
 index=dns_lab
-| stats count by query
-| sort -count
+| stats count AS query_count by query
+| sort - query_count
+| head 10
 ```
 
-**SOC Use Case:**
-Detect suspicious domains, malware beaconing, or potential C2 communication.
+Use this to establish which domains dominate the sample. A high query count is not, by itself, malicious.
 
----
-
-### 🔹 Task 2: Most Active Client IP Addresses
-
-Identify hosts generating unusually high DNS traffic.
+### 2. Most active DNS clients
 
 ```spl
 index=dns_lab
-| stats count by id.orig_h
-| sort -count
+| stats count AS query_count by id.orig_h
+| sort - query_count
+| head 10
 ```
 
-**SOC Use Case:**
-Identify compromised endpoints or misconfigured systems.
+Review unusually active clients and compare them with their expected role and baseline.
 
----
-
-### 🔹 Task 3: DNS Query Type Distribution
-
-Analyze DNS record types to understand traffic patterns.
+### 3. Query-type and response-code distribution
 
 ```spl
 index=dns_lab
-| stats count by qtype
+| stats count by qtype rcode
+| sort - count
 ```
 
-**Common DNS Types:**
+This sample contains A, AAAA, PTR and CNAME queries, all with `NOERROR` responses.
 
-* `A` → IPv4 resolution
-* `AAAA` → IPv6 resolution
-* `CNAME` → Domain alias mapping
-* `PTR` → Reverse DNS lookup
-
----
-
-## 📈 Key Findings
-
-* Identified **top queried domains** (e.g., Google, Microsoft, Yahoo)
-* Detected **high-volume DNS-generating client IPs**
-* Observed distribution of **A, AAAA, CNAME, and PTR records**
-* Analyzed **DNS response times (RTT)** and failed lookups
-* Established a **baseline for normal DNS behavior**
-
----
-
-## 🚨 Security Insights
-
-This DNS analysis can assist SOC teams in detecting:
-
-* DNS tunneling activity
-* Malware beaconing through repeated DNS queries
-* Excessive reverse DNS lookups
-* High-latency or failed DNS responses
-* Rare or newly observed domain activity
-
----
-
-## 📊 Dashboards & Alerts (Future Enhancements)
-
-Planned improvements include:
-
-* Interactive Splunk dashboards for DNS visibility
-* Automated alerts for:
-
-  * High DNS query volume
-  * NXDOMAIN spikes
-  * Rare or suspicious domains
-
----
-
-## ✅ Conclusion
-
-Through this project, I:
-
-* Successfully ingested and analyzed DNS logs using Splunk
-* Built SPL queries for DNS-focused investigations
-* Identified security-relevant DNS patterns
-* Gained practical SOC experience in SIEM-based log analysis
-
-This project is well-suited for **SOC Analyst, SIEM Engineer, and Blue Team roles**.
-
----
-
-## 🚀 Future Enhancements
-
-* GeoIP enrichment for DNS responses
-* DNS tunneling detection using entropy analysis
-* Correlation with HTTP or proxy logs
-* Automated alerting and reporting
-
----
-
-⭐ *If you found this project useful, consider starring the repository!*
-
-```
-
----
-
-### ✅ Why this version is better
-- SOC + interview language
-- Clean structure (easy for recruiters)
-- Clear use cases (not just queries)
-- No unnecessary fluff
-- Looks **senior for a fresher**
-
-If you want next:
-- 📌 LinkedIn post for this project  
-- 📌 Resume project bullet points  
-- 📌 SOC interview explanation (DNS-focused)  
-
-Tell me 👍
-```
-
-
----
-
-## Beginner Notes (Quick Explanation)
-
-This section explains the main terms used in this lab. You do not need to know them before starting.
-
-- **DNS (Domain Name System):** The service that helps a device find the IP address for a domain name, such as `example.com`.
-- **DNS query:** A question sent by a device asking for information about a domain.
-- **DNS response:** The answer returned by the DNS server. It may contain an IP address or an error.
-- **Zeek:** A network security monitoring tool that records network activity in structured logs. This lab uses Zeek-style DNS records.
-- **JSON:** A text format that stores data as key-value pairs. Splunk can read JSON fields when the data is ingested correctly.
-- **SIEM:** Security Information and Event Management. A platform that collects and searches security logs to help analysts identify suspicious activity.
-- **Splunk:** The SIEM platform used in this lab to search and analyze the DNS events.
-- **SPL:** Search Processing Language. It is the query language used in Splunk.
-- **Index:** A place in Splunk where events are stored. Here, `dns_lab` is the example index name.
-- **Source IP (`id.orig_h`):** The IP address of the device that started the DNS request.
-- **DNS server IP (`id.resp_h`):** The IP address of the DNS server that received the request.
-- **Query type (`qtype`):** The kind of DNS record requested. `A` usually requests an IPv4 address, `AAAA` an IPv6 address, `CNAME` an alias, and `PTR` a reverse lookup.
-- **NXDOMAIN:** A DNS response meaning that the requested domain name does not exist.
-- **RTT (Round-Trip Time):** The time taken for a request and response to travel between the client and server.
-- **IOC (Indicator of Compromise):** An observable clue, such as a suspicious domain or IP address, that may be connected to malicious activity.
-- **C2 (Command and Control):** Communication used by an attacker to send instructions to compromised systems or receive information from them.
-- **DNS tunneling:** A technique that hides other data inside DNS queries or responses. Repeated or unusually large DNS requests can be a clue, but need investigation.
-- **Beaconing:** Repeated communication at regular or similar time intervals. It can be a sign of malware checking in with a C2 server, but normal software can also create periodic traffic.
-- **Baseline:** A picture of what normal activity looks like in an environment. Analysts compare current activity with this baseline to spot unusual changes.
-- **False positive:** An alert that looks suspicious but is later found to be legitimate.
-- **Threat hunting:** A proactive search through logs and telemetry for signs of suspicious activity that may not have triggered an alert.
-
-### How to read a Splunk query
-
-Example:
+### 4. DNS response-time review
 
 ```spl
 index=dns_lab
-| stats count by query
-| sort -count
+| stats avg(rtt) AS avg_rtt max(rtt) AS max_rtt by id.orig_h
+| sort - avg_rtt
 ```
 
-- `index=dns_lab` searches events stored in the `dns_lab` index.
-- `|` passes the search results to the next command. This is called a **pipe**.
-- `stats count by query` counts how many events exist for each queried domain.
-- `sort -count` sorts the result from the highest count to the lowest count.
+Use response time as context, not as a standalone threat indicator.
 
-### Beginner investigation approach
+## Analyst workflow
 
-1. Confirm that events are arriving in Splunk and that the time range is correct.
-2. Check which clients generate the most DNS requests.
-3. Review the most frequently requested domains and look for unusual names or patterns.
-4. Check response codes, query types, and timing for additional context.
-5. Correlate suspicious DNS activity with endpoint, proxy, firewall, or authentication logs before deciding that a host is compromised.
-6. Record the evidence, your reasoning, and what you would check next.
+1. Confirm the selected time range and that DNS events are arriving.
+2. Check the parsed fields and compare timestamps with the source timezone.
+3. Review client volume, queried domains, query types and response codes.
+4. Pivot on unusual clients or domains and correlate with endpoint, proxy, firewall or authentication telemetry.
+5. Record what the evidence supports, what remains uncertain and what should be checked next.
 
-**Important:** A high query count, a rare domain, or an NXDOMAIN response is not proof of compromise on its own. Validate the activity against the environment and other evidence before escalating.
+An unusual domain, high query count or response-time outlier is an investigation lead, not proof of compromise.
 
----
+## Scope and limitations
 
-## Credits & Learning References
+- The repository contains a sample dataset, not a live DNS sensor feed.
+- The data is Zeek-style structured DNS telemetry; this repository does not include a Zeek deployment or packet-capture pipeline.
+- The included data has no NXDOMAIN responses, so NXDOMAIN detection cannot be validated from this sample.
+- DNS tunnelling and beaconing require additional indicators and context. Repeated requests alone are insufficient.
+- No live alerting or production monitoring configuration is included.
 
-This repository is maintained as a personal learning lab by **Praharsh Kumar**. The explanations and beginner notes in this README are written to make the workflow easier to follow. Where external datasets, tools, or ideas are used, their original owners and licenses should be credited in the relevant files. Tool documentation: [Splunk](https://docs.splunk.com/) · [Zeek](https://docs.zeek.org/) · [MITRE ATT&CK](https://attack.mitre.org/).
+## References
 
-[GitHub](https://github.com/praharshkumar23) · [LinkedIn](https://www.linkedin.com/in/praharshkumar23)
+- [Splunk Search Reference](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/WhatsInThisManual)
+- [Zeek DNS Log Reference](https://docs.zeek.org/en/current/reference/logs/dns.html)
+- [MITRE ATT&CK](https://attack.mitre.org/)
+
+Maintained by [Praharsh Kumar](https://github.com/praharshkumar23) as a SOC learning project. The goal is to practise evidence-led DNS analysis, not to overstate sample findings.
