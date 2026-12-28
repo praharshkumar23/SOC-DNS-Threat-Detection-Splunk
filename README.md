@@ -30,6 +30,7 @@
 - [Conclusion](#conclusion)
 - [Future Enhancements](#future-enhancements)
 - [Beginner Notes (Quick Explanation)](#beginner-notes-quick-explanation)
+- [Related SOC Projects](#related-soc-projects)
 - [Credits & Learning References](#credits-learning-references)
 
 ## 📌 Project Overview
@@ -37,12 +38,9 @@
 This project demonstrates how to **ingest, parse, and analyze DNS logs** using **Splunk Enterprise** in a SOC-style lab environment.  
 Using **Zeek-style JSON DNS logs**, the project focuses on **DNS traffic visibility, behavioral analysis, and threat detection** using **Splunk Search Processing Language (SPL)**.
 
-The lab helps simulate how SOC analysts investigate DNS telemetry to identify:
+The lab helps simulate how SOC analysts investigate DNS telemetry to identify frequently queried domains, compare client query volumes, inspect query-type distribution and identify unusual patterns that need further validation.
 
-- Frequently queried domains
-- High-volume DNS-generating hosts
-- DNS query type distribution
-- Abnormal or suspicious DNS behavior
+For the screenshot-rich, step-by-step upload walkthrough, see [`guide.md`](guide.md).
 
 ---
 
@@ -311,7 +309,7 @@ index=dns_lab
 5. Correlate suspicious DNS activity with endpoint, proxy, firewall, or authentication logs before deciding that a host is compromised.
 6. Record the evidence, your reasoning, and what you would check next.
 
-**Important:** A high query count, a rare domain, or an NXDOMAIN response is not proof of compromise on its own. Validate the activity against the environment and other evidence before escalating.
+**Important:** A high query count, a rare domain or an NXDOMAIN response is not proof of compromise on its own. The committed sample contains no NXDOMAIN events. Validate the activity against a longer baseline and other evidence before escalating.
 
 ---
 
