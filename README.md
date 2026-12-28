@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  ![Splunk](https://img.shields.io/badge/SIEM-Splunk-000000?logo=splunk)
-  ![Data](https://img.shields.io/badge/Data-Zeek--style%20DNS-blue)
-  ![Records](https://img.shields.io/badge/Sample-1%2C200%20events-2F855A)
+  <img alt="Splunk" src="https://img.shields.io/badge/SIEM-Splunk-000000?logo=splunk" />
+  <img alt="Data" src="https://img.shields.io/badge/Data-Zeek--style%20DNS-blue" />
+  <img alt="Records" src="https://img.shields.io/badge/Sample-1%2C200%20events-2F855A" />
 </p>
 
 A focused SOC lab for ingesting Zeek-style DNS telemetry, exploring client and domain activity, and writing Splunk Search Processing Language (SPL) queries.
