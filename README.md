@@ -85,7 +85,7 @@ rtt        → Round Trip Time
 
 ---
 
-> **Verified dataset note:** The committed `dns_logs.json` contains 1,200 records, 12 client IPs and 10 queried domains. All 1,200 responses have `rcode=NOERROR`; this sample does not contain NXDOMAIN responses. NXDOMAIN alerting remains a planned extension and cannot be validated with the current file.
+> **Verified dataset profile:** The committed `dns_logs.json` contains 1,200 records, 12 client IPs and 10 queried domains. The most frequent domains are `google.com` and `printer.local` (139 queries each). Query types are AAAA (321), A (313), PTR (309) and CNAME (257). Every record has `rcode=NOERROR`; the file contains no NXDOMAIN responses. Its timestamps span only about 18.3 milliseconds, so it supports field and volume exploration but not meaningful long-window beaconing or baseline analysis.
 
 ## ⚙️ Lab Setup & Data Ingestion
 
@@ -159,6 +159,7 @@ Analyze DNS record types to understand traffic patterns.
 ```spl
 index=dns_lab
 | stats count by qtype
+| sort -count
 ```
 
 **Common DNS Types:**
@@ -170,25 +171,45 @@ index=dns_lab
 
 ---
 
+### 🔹 Task 4: DNS Response Codes and RTT
+
+Check which response codes exist in the indexed data:
+
+```spl
+index=dns_lab
+| stats count by rcode
+| sort -count
+```
+
+Review response-time distribution by client:
+
+```spl
+index=dns_lab
+| stats count avg(rtt) AS avg_rtt max(rtt) AS max_rtt by id.orig_h
+| sort -num(avg_rtt)
+```
+
+The committed file contains only `NOERROR` responses. These searches document what is present; they do not validate NXDOMAIN alerting.
+
 ## 📈 Key Findings
 
-* Identified **top queried domains** (e.g., Google, Microsoft, Yahoo)
-* Detected **high-volume DNS-generating client IPs**
-* Observed distribution of **A, AAAA, CNAME, and PTR records**
-* Reviewed DNS response times (RTT). The committed sample contains only `NOERROR` responses, so failed-lookup analysis is not demonstrated by this file.
-* Established a **baseline for normal DNS behavior**
+* Ranked the 10 domains present in the sample; `google.com` and `printer.local` are tied at 139 queries each.
+* Summarised DNS query volume across 12 client IPs; this sample does not define a production baseline for identifying high-volume hosts.
+* Observed 321 AAAA, 313 A, 309 PTR and 257 CNAME queries.
+* Reviewed RTT values (mean approximately 0.265 seconds; observed range approximately 0.010–0.500 seconds).
+* Confirmed all 1,200 responses are `NOERROR`; failed lookups and NXDOMAIN behaviour are not represented.
 
 ---
 
 ## 🚨 Security Insights
 
-This DNS analysis can assist SOC teams in detecting:
+These are useful follow-on detection use cases for a richer DNS dataset. **The committed sample does not independently demonstrate or validate these behaviours.**
 
-* DNS tunneling activity
-* Malware beaconing through repeated DNS queries
-* Excessive reverse DNS lookups
-* High-latency or failed DNS responses
-* Rare or newly observed domain activity
+* DNS tunnelling indicators, such as unusually long/high-entropy query labels and abnormal request volume.
+* Periodic DNS activity that may warrant beaconing investigation.
+* Excessive reverse lookups or unusual query-type patterns.
+* NXDOMAIN spikes and other failed DNS responses (not present in this sample).
+* Rare or newly observed domains, measured over a suitably long observation window.
 
 ---
 
@@ -233,19 +254,8 @@ This project is well-suited for **SOC Analyst, SIEM Engineer, and Blue Team role
 
 ---
 
-### Further presentation notes
-- SOC + interview language
-- Clean structure (easy for recruiters)
-- Clear use cases (not just queries)
-- No unnecessary fluff
-- Presents the investigation work in a clear, recruiter-readable format
-
-If you want next:
-- 📌 LinkedIn post for this project  
-- 📌 Resume project bullet points  
-- 📌 SOC interview explanation (DNS-focused)  
-
-Tell me 👍
+### Documentation note
+The walkthrough and screenshots show the original lab steps. Validate the selected index, sourcetype and extracted field names in your own Splunk instance before reusing the searches.
 ```
 
 
@@ -305,8 +315,15 @@ index=dns_lab
 
 ---
 
+## Related SOC Projects
+
+- [HTTP Log Analysis with Splunk](https://github.com/praharshkumar23/SSH-HTTP-Log-Analysis-using-Splunk) — extend investigation from DNS to HTTP request telemetry.
+- [Web Traffic Dashboard](https://github.com/praharshkumar23/Splunk-Dashboard-for-Web-Traffic-Logs) — review Apache access patterns and response codes.
+- [Multi-Source Log Correlation Lab](https://github.com/praharshkumar23/SOC-Multi-Source-Log-Correlation-Lab) — practise correlating DNS-adjacent network evidence with authentication, firewall and application logs.
+- [SOC Analyst Playbooks](https://github.com/praharshkumar23/soc-analyst-playbooks) — use the investigation workflow and triage templates alongside this lab.
+
 ## Credits & Learning References
 
-This repository is maintained as a personal learning lab by **Praharsh Kumar**. The explanations and beginner notes in this README are written to make the workflow easier to follow. Where external datasets, tools, or ideas are used, their original owners and licenses should be credited in the relevant files. Tool documentation: [Splunk](https://docs.splunk.com/) · [Zeek](https://docs.zeek.org/) · [MITRE ATT&CK](https://attack.mitre.org/).
+This repository is maintained as a personal learning lab by **Praharsh Kumar**. The explanations and beginner notes in this README are written to make the workflow easier to follow. Where external datasets, tools, or ideas are used, their original owners and licenses should be credited in the relevant files. Tool documentation: [Splunk Search Reference](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference) · [Zeek DNS Log Reference](https://docs.zeek.org/en/current/reference/logs/dns.html) · [MITRE ATT&CK](https://attack.mitre.org/).
 
 [GitHub](https://github.com/praharshkumar23) · [LinkedIn](https://www.linkedin.com/in/praharshkumar23)
