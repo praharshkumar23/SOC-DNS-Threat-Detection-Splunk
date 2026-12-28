@@ -21,7 +21,7 @@ Using **Zeek-style JSON DNS logs**, we perform security-focused DNS traffic anal
 ---
 
 ## 📂 Dataset Information
-The dataset consists of **Zeek-style DNS logs** in JSON format containing the following fields:
+The dataset consists of **Zeek-style DNS logs** in JSON format containing the following fields. The committed sample has 1,200 records, 12 clients and 10 queried domains; all records have `rcode=NOERROR`, so NXDOMAIN and failed-resolution behaviour are not represented.
 
 ```
 
@@ -138,19 +138,29 @@ index=dns_lab
 
 ---
 
+### 🔹 Task 4: Review DNS response codes
+
+```spl
+index=dns_lab
+| stats count by rcode
+| sort -count
+```
+
+In the committed sample, this query returns only `NOERROR`. Add a separate dataset containing failed responses before testing NXDOMAIN alert logic.
+
 ## 📈 Key Findings
 
 * Identified **top queried domains** (e.g., Google, Microsoft, Yahoo)
 * Discovered **high-volume DNS-generating client IPs**
 * Observed distribution of **A, AAAA, CNAME, and PTR records**
-* Analyzed **response time (RTT)** and failed DNS resolutions
-* Established a baseline for DNS behavior
+* Reviewed **response time (RTT)**. The committed sample contains only `NOERROR` responses, so failed DNS resolutions are not demonstrated.
+* Captured an initial DNS snapshot. The sample's timestamps span only about 18.3 milliseconds, which is too short to establish a normal operational baseline or evaluate beaconing intervals.
 
 ---
 
 ## 🚨 Security Insights
 
-This analysis can help detect:
+The following are potential follow-on detection use cases. They are not proven by the current dataset, which contains only successful (`NOERROR`) responses and a very short timestamp window:
 
 * DNS tunneling
 * Malware beaconing via repeated DNS queries
